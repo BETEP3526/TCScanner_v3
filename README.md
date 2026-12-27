@@ -286,6 +286,7 @@ Android всегда пишет разделитель `;` и UTF-8 с BOM.
 <img width="300" height="650" alt="Screenshot_2026-12-27-17-20-31-494_com tcs scanner v3" src="https://github.com/user-attachments/assets/dbe4b8e5-bbb0-42ce-b9f6-bd324acdb0bb" />
 <img width="300" height="650" alt="Screenshot_2026-12-27-17-23-07-723_com tcs scanner v3" src="https://github.com/user-attachments/assets/115a9b85-ad76-48fd-829b-9d441be29e40" />
 <img width="300" height="650" alt="Screenshot_2026-12-27-17-22-21-601_com tcs scanner v3" src="https://github.com/user-attachments/assets/46eaa896-9471-463e-9acf-22bbdfc234b0" />
+<img width="300" height="650" alt="trashed-1800973367-Screenshot_2026-12-27-17-22-41-721_com tcs scanner v3" src="https://github.com/user-attachments/assets/c802ef55-551d-49e4-a4b2-86ed337305b9" />
 <img width="300" height="650" alt="Screenshot_2026-12-27-17-23-19-681_com tcs scanner v3" src="https://github.com/user-attachments/assets/d8f907ee-1ff7-4b9c-b912-1d316fe7617a" />
 <img width="300" height="650" alt="Screenshot_2026-12-27-17-23-26-635_com tcs scanner v3" src="https://github.com/user-attachments/assets/76d2e7e0-1d10-4e4a-9f87-a1038734a026" />
 <img width="300" height="650" alt="Screenshot_2026-12-27-17-24-03-792_com tcs scanner v3" src="https://github.com/user-attachments/assets/b4128b19-01ed-4dbf-a631-836357897d60" />
