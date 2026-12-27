@@ -278,22 +278,34 @@ Android всегда пишет разделитель `;` и UTF-8 с BOM.
 4. Сканер в режиме клавиатуры либо ТСД с поддерживаемым broadcast.
 
 После этого сборщик открывает задание, идёт по строкам и сканирует товар. Программа отмечает факт и отдельно показывает лишние и чужие штрихкоды.
-<img width="300" height="650" alt="Screenshot_2026-12-27-17-20-08-317_com tcs scanner v3" src="https://github.com/user-attachments/assets/74a2ead1-0734-4925-a9dc-0d34962b339d" />
-<img width="300" height="650" alt="trashed-1800973299-Screenshot_2026-12-27-17-21-34-212_com tcs scanner v3" src="https://github.com/user-attachments/assets/e1cda839-843d-4069-a9a8-31e816cce3c2" />
-<img width="300" height="650" alt="Screenshot_2026-12-27-17-20-31-494_com tcs scanner v3" src="https://github.com/user-attachments/assets/d0e227d9-bb60-4b34-aa40-2ad3f757f5ad" />
-<img width="300" height="650" alt="Screenshot_2026-12-27-17-22-21-601_com tcs scanner v3" src="https://github.com/user-attachments/assets/743e10e8-2dd0-4778-bbb7-9cdaaddf097f" />
-<img width="300" height="650" alt="trashed-1800973367-Screenshot_2026-12-27-17-22-41-721_com tcs scanner v3" src="https://github.com/user-attachments/assets/0317a37f-05d2-4c66-99d8-8aa734d4719d" />
-<img width="300" height="650" alt="Screenshot_2026-12-27-17-23-26-635_com tcs scanner v3" src="https://github.com/user-attachments/assets/5e0f94a3-1621-4bdd-a728-e61ea20c3a48" />
-<img width="300" height="650" alt="Screenshot_2026-12-27-17-23-19-681_com tcs scanner v3" src="https://github.com/user-attachments/assets/1efa5e5c-2618-4c9c-96a4-44c770e91370" />
-<img width="300" height="650" alt="Screenshot_2026-12-27-17-24-03-792_com tcs scanner v3" src="https://github.com/user-attachments/assets/8f660bee-4e78-43da-a9d1-7f298f441c48" />
-<img width="300" height="650" alt="Screenshot_2026-12-27-17-24-11-669_com tcs scanner v3" src="https://github.com/user-attachments/assets/25c6218a-ccf2-464d-877f-b2a6e1914012" />
-<img width="300" height="650" alt="Screenshot_2026-12-27-17-24-28-778_com tcs scanner v3" src="https://github.com/user-attachments/assets/55ff2e98-5a8f-4aa4-81a4-9b5cc573b635" />
-<img width="300" height="650" alt="Screenshot_2026-12-27-17-24-37-682_com tcs scanner v3" src="https://github.com/user-attachments/assets/897de5cb-1e93-48c5-91ec-0211ceec8655" />
-<img width="300" height="650" alt="Screenshot_2026-12-27-17-25-54-592_com tcs scanner v3" src="https://github.com/user-attachments/assets/7dbf7508-81ca-4c29-a7b2-d37e150730ce" />
-<img width="300" height="650" alt="Screenshot_2026-12-27-17-25-57-768_com tcs scanner v3" src="https://github.com/user-attachments/assets/39c132c1-ad43-4e4b-ba4a-88c72a72bcd2" />
-<img width="300" height="650" alt="Screenshot_2026-12-27-17-26-10-139_com tcs scanner v3" src="https://github.com/user-attachments/assets/0c280914-8a6b-406d-b8b0-4dd24ca7ffe1" />
-<img width="300" height="650" alt="Screenshot_2026-12-27-17-26-18-383_com tcs scanner v3" src="https://github.com/user-attachments/assets/3246507e-2971-4f54-84ee-c78c18883b4a" />
-<img width="300" height="650" alt="Screenshot_2026-12-27-17-26-26-275_com tcs scanner v3" src="https://github.com/user-attachments/assets/753ea5c6-23fe-4fcd-9b62-0407f80e4496" />
-<img width="300" height="650" alt="Screenshot_2026-12-27-17-26-45-614_com tcs scanner v3" src="https://github.com/user-attachments/assets/f8ef1555-569c-46aa-97ec-275c4f8c321d" />
-<img width="300" height="650" alt="Screenshot_2026-12-27-17-26-56-961_com tcs scanner v3" src="https://github.com/user-attachments/assets/c66833fc-6544-43c4-9b81-8573650c618e" />
-<img width="300" height="650" alt="Screenshot_2026-12-27-17-27-01-682_com tcs scanner v3" src="https://github.com/user-attachments/assets/6447198b-f3fa-4c13-abf1-c2bfbd35cede" />
+
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-20-08-317_com tcs scanner v3" src="https://github.com/user-attachments/assets/25fe7d8f-21e2-44bc-8b67-2ce12a799460" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-20-31-494_com tcs scanner v3" src="https://github.com/user-attachments/assets/dbe4b8e5-bbb0-42ce-b9f6-bd324acdb0bb" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-23-07-723_com tcs scanner v3" src="https://github.com/user-attachments/assets/115a9b85-ad76-48fd-829b-9d441be29e40" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-22-21-601_com tcs scanner v3" src="https://github.com/user-attachments/assets/46eaa896-9471-463e-9acf-22bbdfc234b0" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-23-19-681_com tcs scanner v3" src="https://github.com/user-attachments/assets/d8f907ee-1ff7-4b9c-b912-1d316fe7617a" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-23-26-635_com tcs scanner v3" src="https://github.com/user-attachments/assets/76d2e7e0-1d10-4e4a-9f87-a1038734a026" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-24-03-792_com tcs scanner v3" src="https://github.com/user-attachments/assets/b4128b19-01ed-4dbf-a631-836357897d60" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-24-11-669_com tcs scanner v3" src="https://github.com/user-attachments/assets/318dcf61-c299-460b-90af-dc402b608938" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-24-28-778_com tcs scanner v3" src="https://github.com/user-attachments/assets/2377c97a-14c0-4f84-9ce3-e5ec5227f0bd" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-24-37-682_com tcs scanner v3" src="https://github.com/user-attachments/assets/a8fa0719-5cbe-4ed1-940d-9f905fefc3f0" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-25-54-592_com tcs scanner v3" src="https://github.com/user-attachments/assets/e43cc124-17d9-4e51-b0bd-e75b3e7ed531" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-26-18-383_com tcs scanner v3" src="https://github.com/user-attachments/assets/4b2b92de-8f5e-44d7-985e-f57d27f9e0c1" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-26-26-275_com tcs scanner v3" src="https://github.com/user-attachments/assets/666d56df-0a16-45e2-848d-2b0420407da9" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-26-30-001_com tcs scanner v3" src="https://github.com/user-attachments/assets/af284a64-273d-48ba-81b3-9643beafa5fd" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-26-42-729_com tcs scanner v3" src="https://github.com/user-attachments/assets/6af21fe3-375f-4a7e-ba2e-1cd614f9725a" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-26-56-961_com tcs scanner v3" src="https://github.com/user-attachments/assets/084eab9a-be4b-4bf1-ba4d-24bc8250536f" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-27-01-682_com tcs scanner v3" src="https://github.com/user-attachments/assets/413ac4f8-7d1f-440e-ae6d-2e635d25aa2e" />
+
+
+
+
+
+
+
+
+
+
+
+
+
