@@ -6,20 +6,65 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.util.Log
 import com.google.gson.Gson
+import com.tcs.scanner.data.models.CsvSettings
 import com.tcs.scanner.data.models.Task
 import com.tcs.scanner.data.models.TaskItem
 import com.tcs.scanner.data.models.TaskProgress
 import java.io.BufferedReader
 import java.io.InputStreamReader
+import java.io.InputStream
+import java.nio.charset.StandardCharsets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class TaskRepository(private val context: Context) {
+internal fun resolveCsvColumn(headers: List<String>, name: String, index1: Int): Int {
+    val byName = headers.indexOfFirst { it == name && name.isNotBlank() }
+    if (byName >= 0) return byName
+    if (index1 > 0 && index1 <= headers.size) return index1 - 1
+    return -1
+}
+
+internal fun parseTaskItems(lines: List<String>, csvSettings: CsvSettings): List<TaskItem> {
+    if (lines.isEmpty()) return emptyList()
+    val delimiter = csvSettings.delimiter.ifBlank { ";" }
+    val headerColumns = lines[0].replace("\uFEFF", "").trim().split(delimiter).map { it.trim() }
+    val barcodeIdx = resolveCsvColumn(headerColumns, csvSettings.barcodeColumnName, csvSettings.csvOrderBarcodeColumnIndex)
+    val articleIdx = resolveCsvColumn(headerColumns, csvSettings.articleColumnName, csvSettings.csvOrderArticleColumnIndex)
+    val quantityIdx = resolveCsvColumn(headerColumns, csvSettings.quantityColumnName, csvSettings.csvOrderQuantityColumnIndex)
+    val descriptionIdx = resolveCsvColumn(headerColumns, csvSettings.descriptionColumnName, csvSettings.csvOrderDescriptionColumnIndex)
+    val addressName = csvSettings.addressColumnName.ifBlank { "Адрес" }
+    val addressIdx = resolveCsvColumn(headerColumns, addressName, csvSettings.csvOrderAddressColumnIndex)
+    if (barcodeIdx == -1 || articleIdx == -1 || quantityIdx == -1) return emptyList()
+
+    val items = mutableListOf<TaskItem>()
+    for (i in 1 until lines.size) {
+        val line = lines[i].trim()
+        if (line.isEmpty()) continue
+        val parts = line.split(delimiter).map { it.trim() }
+        if (parts.size <= maxOf(barcodeIdx, articleIdx, quantityIdx)) continue
+        val barcode = parts.getOrNull(barcodeIdx) ?: continue
+        val article = parts.getOrNull(articleIdx) ?: continue
+        val quantity = parts.getOrNull(quantityIdx)?.toDoubleOrNull() ?: continue
+        val description = if (descriptionIdx != -1 && csvSettings.enabledColumns.contains("Описание")) {
+            parts.getOrElse(descriptionIdx) { "" }
+        } else {
+            ""
+        }
+        val address = if (addressIdx >= 0) parts.getOrElse(addressIdx) { "" } else ""
+        items.add(TaskItem(barcode, article, quantity, description, address))
+    }
+    return items
+}
+
+class TaskRepository(
+    private val context: Context,
+    private val settingsRepository: SettingsRepository = SettingsRepository(context)
+) {
 
     private val prefs = context.getSharedPreferences("tcs_scanner", Context.MODE_PRIVATE)
     private val contentResolver: ContentResolver = context.contentResolver
     private val tag = "TaskRepository"
-    private val gson = Gson() // 👈 ТУТ ВСЁ ОК, ГЛАВНОЕ ЧТОБЫ ИМПОРТ БЫЛ
+    private val gson = Gson()
 
     fun saveFolderUri(uri: String) {
         prefs.edit().putString("folder_uri", uri).apply()
@@ -105,6 +150,7 @@ class TaskRepository(private val context: Context) {
         Log.d(tag, "Загружаем из URI: $folderUriString")
         val folderUri = Uri.parse(folderUriString)
         val tasks = mutableListOf<Task>()
+        val csvSettings = settingsRepository.loadCsvSettings()
 
         try {
             val docId = DocumentsContract.getTreeDocumentId(folderUri)
@@ -128,7 +174,7 @@ class TaskRepository(private val context: Context) {
                     if (name != null && name.endsWith(".csv")) {
                         val fileDocId = it.getString(0)
                         val fileUri = DocumentsContract.buildDocumentUriUsingTree(folderUri, fileDocId)
-                        val task = loadTaskFromUri(fileUri)
+                        val task = loadTaskFromUri(fileUri, csvSettings)
                         if (task != null) {
                             tasks.add(task)
                         }
@@ -142,34 +188,28 @@ class TaskRepository(private val context: Context) {
         return@withContext tasks.sortedBy { it.fileName }.map { applyProgressToTask(it) }
     }
 
-    private fun loadTaskFromUri(uri: Uri): Task? {
+    private fun loadTaskFromUri(uri: Uri, csvSettings: CsvSettings): Task? {
         return try {
             val inputStream = contentResolver.openInputStream(uri) ?: return null
-            val reader = BufferedReader(InputStreamReader(inputStream))
+            // Читаем весь файл как строку с UTF-8
+            val content = inputStream.bufferedReader().use { it.readText() }
+            // Удаляем BOM если есть
+            val cleanContent = content.replace("\uFEFF", "")
+            val lines = cleanContent.lines()
 
-            val items = mutableListOf<TaskItem>()
-            var line: String?
-            var isFirstLine = true
+            Log.d(tag, "📄 CSV файл: ${uri.lastPathSegment}, строк: ${lines.size}")
 
-            while (reader.readLine().also { line = it } != null) {
-                val currentLine = line ?: continue
-                if (isFirstLine) {
-                    isFirstLine = false
-                    continue
-                }
-
-                val parts = currentLine.split(";")
-                if (parts.size < 4) continue
-
-                val barcode = parts[0].trim()
-                val article = parts[1].trim()
-                val quantity = parts[2].toDoubleOrNull() ?: continue
-                val description = parts.getOrNull(3)?.trim() ?: ""
-
-                items.add(TaskItem(barcode, article, quantity, description))
+            if (lines.isEmpty()) {
+                Log.w(tag, "⚠️ CSV файл пустой")
+                return null
             }
 
-            reader.close()
+            val headerColumns = lines[0].replace("\uFEFF", "").trim()
+                .split(csvSettings.delimiter).map { it.trim() }
+            Log.d(tag, "📋 Заголовки CSV: $headerColumns")
+
+            val items = parseTaskItems(lines, csvSettings)
+
             if (items.isEmpty()) return null
 
             val fileName = uri.lastPathSegment?.substringAfterLast("/")?.substringBeforeLast(".") ?: "Задание"

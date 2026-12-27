@@ -5,6 +5,7 @@ data class TaskItem(
     val article: String,
     val quantity: Double,
     val description: String = "",
-    var scanned: Double = 0.0,
-    var manualScanned: Boolean = false // 👈 ДОБАВЛЯЕМ
+    val address: String = "",
+    val scanned: Double = 0.0,
+    val manualScanned: Boolean = false
 )

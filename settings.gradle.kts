@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "TCScanner"
+rootProject.name = "TCScanner V3"
 include(":app")
  

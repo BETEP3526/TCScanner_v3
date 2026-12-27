@@ -18,18 +18,23 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.tcs.scanner.BarcodeCallback
 import com.tcs.scanner.data.models.Task
+import com.tcs.scanner.data.repository.SettingsRepository
 import com.tcs.scanner.ui.ScannerViewModel
 import com.tcs.scanner.ui.screens.ScanScreen
 import com.tcs.scanner.ui.screens.SplashScreen
 import com.tcs.scanner.ui.screens.TaskListScreen
-import com.tcs.scanner.ui.screens.scanScreenHandleBarcode
+import com.tcs.scanner.ui.screens.CsvGeneratorScreen
+import com.tcs.scanner.ui.screens.SettingsScreen
+import com.tcs.scanner.ui.screens.BatchCsvGeneratorScreen
+import com.tcs.scanner.ui.theme.ScannerColors
 import com.tcs.scanner.ui.theme.TCScannerTheme
+import com.tcs.scanner.utils.SoundUtils
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -42,15 +47,26 @@ import android.content.Context
 class MainActivity : ComponentActivity() {
 
     private val viewModel: ScannerViewModel by viewModels()
+    private val settingsRepository by lazy { SettingsRepository(this) }
+    private var soundUtils: SoundUtils? = null
 
     // Для перехвата сканера
     private val barcodeBuilder = StringBuilder()
-
-    private var scannerReceiver: ScannerBroadcastReceiver? = null
     private var scanJob: Job? = null
 
     // Отслеживаем, открыт ли сейчас экран сканирования (для onKeyDown)
     private var isScanScreenActive = false
+
+    // Навигация
+    private var currentScreen by mutableStateOf<Screen>(Screen.Splash)
+
+    private sealed class Screen {
+        object Splash : Screen()
+        object TaskList : Screen()
+        object Settings : Screen()
+        object CsvGenerator : Screen()
+        object BatchCsvGenerator : Screen()
+    }
 
     private val selectFolderLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
@@ -75,6 +91,7 @@ class MainActivity : ComponentActivity() {
         checkPermissions()
 
         val errorSoundId = resources.getIdentifier("error", "raw", packageName)
+        soundUtils = SoundUtils(this)
 
         setContent {
             var showSplash by remember { mutableStateOf(true) }
@@ -83,15 +100,28 @@ class MainActivity : ComponentActivity() {
             val currentTask by viewModel.currentTask.collectAsStateWithLifecycle()
             val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
 
+            // Переход от splash к списку задач
+            LaunchedEffect(showSplash) {
+                if (showSplash) {
+                    delay(2500)
+                    currentScreen = Screen.TaskList
+                }
+            }
+
             // Синхронизируем флаг для onKeyDown
             LaunchedEffect(currentTask) {
                 isScanScreenActive = currentTask != null
             }
 
-            TCScannerTheme {
+            var themeId by remember { mutableStateOf(settingsRepository.loadThemeId()) }
+
+            TCScannerTheme(themeId) {
                 when {
                     showSplash -> {
-                        SplashScreen(onTimeout = { showSplash = false })
+                        SplashScreen(onTimeout = {
+                            showSplash = false
+                            currentScreen = Screen.TaskList
+                        })
                     }
 
                     currentTask != null -> {
@@ -108,34 +138,70 @@ class MainActivity : ComponentActivity() {
                                     generateReport(completedTask)
                                 }
                             },
-                            errorSoundId = errorSoundId
+                            errorSoundId = errorSoundId,
+                            soundUtils = soundUtils!!
                         )
                     }
 
                     else -> {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            TaskListScreen(
-                                tasks = tasks,
-                                onTaskClick = { fileName -> viewModel.openTask(fileName) },
-                                onSelectFolder = { selectFolderLauncher.launch(null) },
-                                onResetProgress = { fileName -> viewModel.resetProgress(fileName) }
-                            )
-                            if (isLoading && tasks.isEmpty()) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(Color(0x88121212)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    CircularProgressIndicator(color = Color(0xFF4CAF50))
+                        when (currentScreen) {
+                            Screen.TaskList -> {
+                                LaunchedEffect(Unit) {
+                                    viewModel.loadTasks()
+                                }
+                                Box(modifier = Modifier.fillMaxSize()) {
+                                    TaskListScreen(
+                                        tasks = tasks,
+                                        onTaskClick = { fileName -> viewModel.openTask(fileName) },
+                                        onSelectFolder = { selectFolderLauncher.launch(null) },
+                                        onResetProgress = { fileName -> viewModel.resetProgress(fileName) },
+                                        onNavigateToSettings = { currentScreen = Screen.Settings },
+                                        onNavigateToGenerator = { currentScreen = Screen.CsvGenerator },
+                                        onNavigateToBatchGenerator = { currentScreen = Screen.BatchCsvGenerator }
+                                    )
+                                    if (isLoading && tasks.isEmpty()) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .background(ScannerColors.Overlay),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            CircularProgressIndicator(color = ScannerColors.Accent)
+                                        }
+                                    }
                                 }
                             }
+                            Screen.Settings -> {
+                                SettingsScreen(
+                                    settingsRepository = settingsRepository,
+                                    onBack = { currentScreen = Screen.TaskList },
+                                    themeId = themeId,
+                                    onThemeChange = { id ->
+                                        themeId = id
+                                        settingsRepository.saveThemeId(id)
+                                    }
+                                )
+                            }
+                            Screen.CsvGenerator -> {
+                                CsvGeneratorScreen(
+                                    settingsRepository = settingsRepository,
+                                    onBack = { currentScreen = Screen.TaskList }
+                                )
+                            }
+                            Screen.BatchCsvGenerator -> {
+                                BatchCsvGeneratorScreen(
+                                    settingsRepository = settingsRepository,
+                                    onBack = { currentScreen = Screen.TaskList }
+                                )
+                            }
+                            else -> {}
                         }
                     }
                 }
             }
         }
     }
+
     private fun unregisterScannerReceiver() {
         scannerReceiver?.let {
             try {
@@ -148,19 +214,22 @@ class MainActivity : ComponentActivity() {
         scannerReceiver = null
     }
 
+    private var scannerReceiver: ScannerBroadcastReceiver? = null
+
     override fun onDestroy() {
         super.onDestroy()
-        scanScreenHandleBarcode = null
+        scanJob?.cancel()
+        soundUtils?.release()
+        soundUtils = null
     }
 
     private fun registerScannerReceiver() {
         val receiver = ScannerBroadcastReceiver { barcode ->
-            // Тот же самый обработчик, что и у клавиатурного ввода
             if (isScanScreenActive) {
                 val clean = barcode.trim()
                 if (clean.isNotEmpty()) {
                     Log.d("MainActivity", "📡 ШК от аппаратного сканера: $clean")
-                    scanScreenHandleBarcode?.invoke(clean)
+                    BarcodeCallback.barcodeHandler?.invoke(clean)
                 }
             }
         }
@@ -170,7 +239,6 @@ class MainActivity : ComponentActivity() {
             ScannerBroadcastReceiver.SCANNER_ACTIONS.forEach { addAction(it) }
         }
 
-        // RECEIVER_NOT_EXPORTED флаг обязателен с Android 13 (API 33)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
         } else {
@@ -182,50 +250,43 @@ class MainActivity : ComponentActivity() {
 
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        // Если сканер не активен — пропускаем
         if (!isScanScreenActive) {
             return super.onKeyDown(keyCode, event)
         }
 
-        // 👇 ЛОВИМ ESC (Код 111) — ЭТО НАШ СИГНАЛ "ШТРИХКОД ЗАКОНЧЕН"
         if (keyCode == KeyEvent.KEYCODE_ESCAPE) {
             val barcode = barcodeBuilder.toString()
             if (barcode.isNotEmpty()) {
                 Log.d("MainActivity", "🔚 ESC, ШК: $barcode")
-                scanScreenHandleBarcode?.invoke(barcode)
+                BarcodeCallback.barcodeHandler?.invoke(barcode)
                 barcodeBuilder.clear()
             }
-            // Съедаем событие, чтобы ESC не делал ничего лишнего
             return true
         }
 
-        // Обработка Enter (если вдруг прилетит)
         if (keyCode == KeyEvent.KEYCODE_ENTER) {
             val barcode = barcodeBuilder.toString()
             if (barcode.isNotEmpty()) {
                 Log.d("MainActivity", "📥 Enter, ШК: $barcode")
-                scanScreenHandleBarcode?.invoke(barcode)
+                BarcodeCallback.barcodeHandler?.invoke(barcode)
                 barcodeBuilder.clear()
             }
             return true
         }
 
-        // Сбор символов
         val char = event.unicodeChar
         if (char != 0 && char in 32..126) {
             barcodeBuilder.append(char.toChar())
             Log.d("MainActivity", "🔤 Символ: ${char.toChar()} (код: $char)")
 
-            // Отменяем старый таймер
             scanJob?.cancel()
 
-            // 👇 ТАЙМАУТ ТЕПЕРЬ ТОЛЬКО ДЛЯ СТРАХОВКИ (150 мс)
             scanJob = lifecycleScope.launch {
-                delay(150L) // 👈 150 мс вместо 200
+                delay(150L)
                 val barcode = barcodeBuilder.toString()
                 if (barcode.isNotEmpty()) {
-                    Log.d("MainActivity", "⏱️ Таймаут (50мс), ШК: $barcode")
-                    scanScreenHandleBarcode?.invoke(barcode)
+                    Log.d("MainActivity", "⏱️ Таймаут (150мс), ШК: $barcode")
+                    BarcodeCallback.barcodeHandler?.invoke(barcode)
                     barcodeBuilder.clear()
                 }
             }
@@ -247,14 +308,14 @@ class MainActivity : ComponentActivity() {
             val file = File(filesDir, reportFileName)
 
             FileWriter(file).use { writer ->
-                writer.write("ШК;Артикул;План;Факт;Статус\n")
+                writer.write("Адрес;ШК;Артикул;План;Факт;Статус\n")
                 task.items.forEach { item ->
                     val itemStatus = when {
                         item.scanned >= item.quantity -> "OK"
                         item.scanned > 0 && item.scanned < item.quantity -> "Недостача"
                         else -> "Перебор"
                     }
-                    writer.write("${item.barcode};${item.article};${item.quantity.toInt()};${item.scanned.toInt()};$itemStatus\n")
+                    writer.write("${item.address};${item.barcode};${item.article};${item.quantity.toInt()};${item.scanned.toInt()};$itemStatus\n")
                 }
                 writer.write("\nИТОГ;Статус;$status;Всего: $total;Собрано: $scanned\n")
             }

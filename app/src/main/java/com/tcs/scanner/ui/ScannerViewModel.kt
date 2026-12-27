@@ -50,7 +50,12 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun openTask(fileName: String) {
-        _currentTask.value = _tasks.value.find { it.fileName == fileName }
+        viewModelScope.launch {
+            _currentTask.value = _tasks.value.find { it.fileName == fileName }
+            if (_currentTask.value == null) {
+                Log.w(tag, "⚠️ Задание не найдено: $fileName")
+            }
+        }
     }
 
     fun closeTask() {

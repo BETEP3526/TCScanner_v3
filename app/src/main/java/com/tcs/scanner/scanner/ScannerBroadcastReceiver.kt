@@ -29,7 +29,9 @@ class ScannerBroadcastReceiver(
             "scan.rcv.message",                               // Urovo / некоторые китайские ТСД
             "com.android.server.scannerservice.broadcast",    // ряд китайских ТСД
             "unimx.action.scanner",                            // Unitech
-            "com.scanner.broadcast"                            // общий/generic
+            "com.scanner.broadcast",                           // общий/generic
+            "com.cipherlab.scandata",                          // CipherLab
+            "com.zebra.datawedge.data_string"                  // Zebra ESDK
         )
 
         // Известные ключи extra, в которых лежит строка штрихкода

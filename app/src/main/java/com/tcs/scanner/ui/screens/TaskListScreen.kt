@@ -9,14 +9,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -34,11 +35,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tcs.scanner.data.models.Task
+import com.tcs.scanner.ui.components.AppBrandMark
+import com.tcs.scanner.ui.components.BottomNavBar
+import com.tcs.scanner.ui.components.StatusPill
 import com.tcs.scanner.ui.theme.ScannerColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -47,39 +52,32 @@ fun TaskListScreen(
     tasks: List<Task>,
     onTaskClick: (String) -> Unit,
     onSelectFolder: () -> Unit,
-    onResetProgress: (String) -> Unit
+    onResetProgress: (String) -> Unit,
+    onNavigateToSettings: () -> Unit = {},
+    onNavigateToGenerator: () -> Unit = {},
+    onNavigateToBatchGenerator: () -> Unit = {}
 ) {
     var showResetDialog by remember { mutableStateOf(false) }
     var selectedTaskFileName by remember { mutableStateOf("") }
 
     Scaffold(
         modifier = Modifier.background(ScannerColors.Background),
+        containerColor = ScannerColors.Background,
         topBar = {
             TopAppBar(
-                title = {
-                    Text(
-                        text = "📦 ТСД Сканер",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = ScannerColors.TextPrimary
-                    )
-                },
-                actions = {
-                    Button(
-                        onClick = onSelectFolder,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = ScannerColors.Track
-                        ),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text("📂 Выбрать папку", color = ScannerColors.TextPrimary)
-                    }
-                },
+                title = { AppBrandMark(compact = true) },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = ScannerColors.Background,
-                    titleContentColor = ScannerColors.TextPrimary,
-                    actionIconContentColor = ScannerColors.TextPrimary
+                    containerColor = ScannerColors.Bar,
+                    titleContentColor = ScannerColors.TextPrimary
                 )
+            )
+        },
+        bottomBar = {
+            BottomNavBar(
+                onFolder = onSelectFolder,
+                onGenerator = onNavigateToGenerator,
+                onBatch = onNavigateToBatchGenerator,
+                onSettings = onNavigateToSettings
             )
         }
     ) { paddingValues ->
@@ -96,13 +94,9 @@ fun TaskListScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = ScannerColors.Surface
-                        ),
-                        shape = RoundedCornerShape(16.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = ScannerColors.Surface),
+                        shape = RoundedCornerShape(20.dp)
                     ) {
                         Column(
                             modifier = Modifier
@@ -110,27 +104,29 @@ fun TaskListScreen(
                                 .padding(32.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text(text = "📭", fontSize = 48.sp)
-                            Spacer(modifier = Modifier.height(16.dp))
                             Text(
                                 text = "Нет заданий",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Medium,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
                                 color = ScannerColors.TextPrimary
                             )
+                            Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Нажмите «Выбрать папку»\nи укажите папку с CSV-файлами",
+                                text = "Откройте папку с CSV внизу экрана — задания появятся здесь.",
                                 fontSize = 14.sp,
-                                color = ScannerColors.TextSecondary,
-                                softWrap = true
+                                color = ScannerColors.TextSecondary
                             )
                         }
                     }
                 }
             } else {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                Text(
+                    text = "${tasks.size} задан${if (tasks.size == 1) "ие" else "ий"}",
+                    fontSize = 13.sp,
+                    color = ScannerColors.TextSecondary,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(tasks) { task ->
                         TaskCard(
                             task = task,
@@ -150,15 +146,11 @@ fun TaskListScreen(
         AlertDialog(
             onDismissRequest = { showResetDialog = false },
             title = {
-                Text(
-                    text = "⚠️ Сброс прогресса",
-                    color = ScannerColors.Error,
-                    fontWeight = FontWeight.Bold
-                )
+                Text("Сброс прогресса", color = ScannerColors.Error, fontWeight = FontWeight.Bold)
             },
             text = {
                 Text(
-                    text = "Вы уверены, что хотите сбросить прогресс для задания «$selectedTaskFileName»?\n\nВсе отсканированные данные будут потеряны безвозвратно!",
+                    "Сбросить прогресс «$selectedTaskFileName»? Отсканированное не сохранится.",
                     color = ScannerColors.TextPrimary
                 )
             },
@@ -168,26 +160,16 @@ fun TaskListScreen(
                         onResetProgress(selectedTaskFileName)
                         showResetDialog = false
                     },
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = ScannerColors.Error
-                    )
-                ) {
-                    Text("✅ Да, сбросить")
-                }
+                    colors = ButtonDefaults.textButtonColors(contentColor = ScannerColors.Error)
+                ) { Text("Сбросить") }
             },
             dismissButton = {
                 TextButton(
                     onClick = { showResetDialog = false },
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = ScannerColors.TextSecondary
-                    )
-                ) {
-                    Text("❌ Отмена")
-                }
+                    colors = ButtonDefaults.textButtonColors(contentColor = ScannerColors.TextSecondary)
+                ) { Text("Отмена") }
             },
-            containerColor = ScannerColors.Surface,
-            titleContentColor = ScannerColors.TextPrimary,
-            textContentColor = ScannerColors.TextPrimary
+            containerColor = ScannerColors.Surface
         )
     }
 }
@@ -210,99 +192,74 @@ fun TaskCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() },
-        colors = CardDefaults.cardColors(
-            containerColor = ScannerColors.SurfaceVariant
-        ),
-        elevation = CardDefaults.cardElevation(4.dp),
-        shape = RoundedCornerShape(12.dp)
+        colors = CardDefaults.cardColors(containerColor = ScannerColors.Surface),
+        elevation = CardDefaults.cardElevation(0.dp),
+        shape = RoundedCornerShape(16.dp)
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .height(IntrinsicSize.Min)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier
+                    .width(5.dp)
+                    .fillMaxHeight()
+                    .background(statusColor)
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(16.dp)
             ) {
-                Text(
-                    text = "📄 ${task.fileName}",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = ScannerColors.TextPrimary,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(text = "●", color = statusColor, fontSize = 16.sp)
                     Text(
-                        text = task.status,
-                        fontSize = 14.sp,
-                        color = statusColor,
-                        fontWeight = FontWeight.Medium
+                        text = task.fileName,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = ScannerColors.TextPrimary,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    StatusPill(task.status, statusColor)
                 }
-            }
 
-            Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
                 LinearProgressIndicator(
                     progress = { task.percent.toFloat() / 100f },
                     modifier = Modifier
-                        .weight(1f)
-                        .height(8.dp),
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(8.dp)),
                     color = statusColor,
                     trackColor = ScannerColors.Track
                 )
-                Text(
-                    text = "${task.percent}%",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = statusColor
-                )
-            }
 
-            Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "${task.completedItems} / ${task.totalItems}",
-                    fontSize = 13.sp,
-                    color = ScannerColors.TextSecondary,
-                    modifier = Modifier.weight(1f)
-                )
-
-                Button(
-                    onClick = onReset,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = ScannerColors.Error.copy(alpha = 0.15f)
-                    ),
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier
-                        .height(32.dp)
-                        .wrapContentWidth()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "↺ Сброс",
+                        text = "${task.completedItems} / ${task.totalItems}  ·  ${task.percent}%",
                         fontSize = 13.sp,
-                        color = ScannerColors.Error,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(horizontal = 4.dp)
+                        color = ScannerColors.TextSecondary
                     )
+                    TextButton(
+                        onClick = onReset,
+                        colors = ButtonDefaults.textButtonColors(contentColor = ScannerColors.Error)
+                    ) {
+                        Text("Сброс", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    }
                 }
             }
         }

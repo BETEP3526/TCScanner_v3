@@ -4,6 +4,8 @@ import android.content.res.Configuration
 import android.util.Log
 import android.view.WindowManager
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -15,26 +17,32 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.lifecycleScope
+import androidx.compose.ui.platform.LocalLifecycleOwner as ComposeLocalLifecycleOwner
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.tcs.scanner.BarcodeCallback
 import com.tcs.scanner.data.models.TaskItem
+import com.tcs.scanner.ui.theme.LocalScannerPalette
 import com.tcs.scanner.ui.theme.ScannerColors
 import com.tcs.scanner.utils.SoundUtils
 import com.tcs.scanner.utils.VibrationUtils
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-
-var scanScreenHandleBarcode: ((String) -> Unit)? = null
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,12 +52,13 @@ fun ScanScreen(
     onBack: () -> Unit,
     onProgressChanged: (List<TaskItem>) -> Unit,
     onComplete: (List<TaskItem>) -> Unit,
-    errorSoundId: Int
+    errorSoundId: Int,
+    soundUtils: SoundUtils
 ) {
     val context = LocalContext.current
     val vibrationUtils = remember { VibrationUtils(context) }
-    val soundUtils = remember { SoundUtils(context) }
-    val scope = rememberCoroutineScope()
+    @Suppress("DEPRECATION")
+    val lifecycleOwner = ComposeLocalLifecycleOwner.current
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
@@ -67,7 +76,11 @@ fun ScanScreen(
         }
     }
 
-    var backgroundColor by remember { mutableStateOf(ScannerColors.Background) }
+    val palette = LocalScannerPalette.current
+    var backgroundColor by remember { mutableStateOf(palette.Background) }
+    LaunchedEffect(palette.Background) {
+        backgroundColor = palette.Background
+    }
 
     val scanItems = remember {
         mutableStateListOf<TaskItem>().apply {
@@ -79,7 +92,7 @@ fun ScanScreen(
     var quantityDialogBarcode by remember { mutableStateOf("") }
     var lastScannedBarcode by remember { mutableStateOf<String?>(null) }
     var statusMessage by remember { mutableStateOf("") }
-    var messageColor by remember { mutableStateOf(ScannerColors.TextSecondary) }
+    var messageColor by remember { mutableStateOf(palette.TextSecondary) }
     var showCompleteDialog by remember { mutableStateOf(false) }
 
     val totalPlan = scanItems.sumOf { it.quantity.toInt() }
@@ -109,19 +122,19 @@ fun ScanScreen(
                 lastScannedBarcode = cleanBarcode
                 vibrationUtils.vibrateShort()
                 statusMessage = "✅ ${itemToScan.article} +1 (${(itemToScan.scanned + 1).toInt()}/${itemToScan.quantity.toInt()})"
-                messageColor = ScannerColors.Success
+                messageColor = palette.Success
                 onProgressChanged(scanItems.toList())
-                backgroundColor = ScannerColors.SuccessDark
-                scope.launch {
+                backgroundColor = palette.SuccessDark
+                lifecycleOwner.lifecycleScope.launch {
                     delay(300L)
-                    backgroundColor = ScannerColors.Background
+                    backgroundColor = palette.Background
                 }
                 // Прокрутка к отсканированной позиции.
-                scope.launch {
+                lifecycleOwner.lifecycleScope.launch {
                     delay(50L)
                     val currentIndex = scanItems.indexOfFirst { it.barcode == cleanBarcode }
                     if (currentIndex != -1) {
-                        listState.animateScrollToItem(currentIndex)
+                        listState.scrollToItem(currentIndex)
                     }
                 }
             }
@@ -134,50 +147,63 @@ fun ScanScreen(
             if (existingItem != null) {
                 // ШК есть в задании, но уже отсканирован
                 statusMessage = "⚠️ ШК $cleanBarcode\t --- \tАрт. ${existingItem.article} уже выполнен! Лишнее!"
-                messageColor = ScannerColors.Error
+                messageColor = palette.Error
             } else {
                 // ШК вообще не найден
                 statusMessage = "❌ ШК $cleanBarcode не найден в задании!"
-                messageColor = ScannerColors.Error
+                messageColor = palette.Error
             }
 
-            backgroundColor = ScannerColors.Error
-            scope.launch {
+            backgroundColor = palette.Error
+            lifecycleOwner.lifecycleScope.launch {
                 delay(600L)
-                backgroundColor = ScannerColors.Background
+                backgroundColor = palette.Background
             }
         }
     }
 
-    LaunchedEffect(Unit) {
-        scanScreenHandleBarcode = { barcode ->
+    // Регистрируем обработчик штрихкодов
+    DisposableEffect(Unit) {
+        BarcodeCallback.barcodeHandler = { barcode ->
             handleBarcode(barcode)
+        }
+        onDispose {
+            BarcodeCallback.barcodeHandler = null
         }
     }
 
     Scaffold(
         modifier = Modifier.background(backgroundColor),
+        containerColor = backgroundColor,
         topBar = {
             TopAppBar(
-                title = { Text("📋 $taskName") },
+                title = {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = taskName,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ScannerColors.TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Text("←", fontSize = 20.sp)
                     }
                 },
                 actions = {
-                    Button(
-                        onClick = { showCompleteDialog = true },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = ScannerColors.Success
-                        ),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text("✅ Завершить", color = ScannerColors.TextPrimary)
-                    }
+                    // Кнопка "Завершить" перенесена в основной контент
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = ScannerColors.Background,
+                    containerColor = ScannerColors.Bar,
                     titleContentColor = ScannerColors.TextPrimary,
                     navigationIconContentColor = ScannerColors.TextPrimary,
                     actionIconContentColor = ScannerColors.TextPrimary
@@ -192,6 +218,8 @@ fun ScanScreen(
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
+            Spacer(modifier = Modifier.height(if (isLandscape) 4.dp else 8.dp))
+
             // Статус скана — только когда есть сообщение
             if (statusMessage.isNotEmpty()) {
                 Card(
@@ -265,6 +293,25 @@ fun ScanScreen(
 
             Spacer(modifier = Modifier.height(if (isLandscape) 8.dp else 12.dp))
 
+            // Кнопка "Завершить"
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = ScannerColors.Surface
+                ),
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Button(
+                    onClick = { showCompleteDialog = true },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ScannerColors.Success
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Завершить", color = ScannerColors.OnAccent, fontWeight = FontWeight.Bold)
+                }
+            }
+
             Text(
                 text = "Позиции:",
                 fontSize = if (isLandscape) 14.sp else 16.sp,
@@ -312,7 +359,6 @@ fun ScanScreen(
                 if (itemToScan != null) {
                     val index = scanItems.indexOf(itemToScan)
                     if (index != -1) {
-                        // 👇 СОХРАНЯЕМ ФЛАГ manualScanned = true
                         scanItems[index] = itemToScan.copy(
                             scanned = quantity.toDouble(),
                             manualScanned = true
@@ -385,10 +431,14 @@ fun ItemRow(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = item.article,
+                    text = item.address,
                     fontWeight = FontWeight.Bold,
                     fontSize = fontSize,
-                    color = ScannerColors.TextPrimary
+                    color = ScannerColors.TextPrimary,
+                    minLines = 1,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -412,6 +462,17 @@ fun ItemRow(
                         color = statusColor
                     )
                 }
+            }
+
+            if (item.article.isNotEmpty()) {
+                Text(
+                    text = item.article,
+                    fontSize = descFontSize,
+                    color = ScannerColors.TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
             }
 
             if (item.description.isNotEmpty()) {
