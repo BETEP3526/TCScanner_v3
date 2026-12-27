@@ -1,9 +1,30 @@
 # TCScanner V3
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-20-08-317_com tcs scanner v3" src="https://github.com/user-attachments/assets/74a2ead1-0734-4925-a9dc-0d34962b339d" />
+<img width="300" height="650" alt="trashed-1800973299-Screenshot_2026-12-27-17-21-34-212_com tcs scanner v3" src="https://github.com/user-attachments/assets/e1cda839-843d-4069-a9a8-31e816cce3c2" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-20-31-494_com tcs scanner v3" src="https://github.com/user-attachments/assets/d0e227d9-bb60-4b34-aa40-2ad3f757f5ad" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-22-21-601_com tcs scanner v3" src="https://github.com/user-attachments/assets/743e10e8-2dd0-4778-bbb7-9cdaaddf097f" />
+<img width="300" height="650" alt="trashed-1800973367-Screenshot_2026-12-27-17-22-41-721_com tcs scanner v3" src="https://github.com/user-attachments/assets/0317a37f-05d2-4c66-99d8-8aa734d4719d" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-23-26-635_com tcs scanner v3" src="https://github.com/user-attachments/assets/5e0f94a3-1621-4bdd-a728-e61ea20c3a48" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-23-19-681_com tcs scanner v3" src="https://github.com/user-attachments/assets/1efa5e5c-2618-4c9c-96a4-44c770e91370" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-24-03-792_com tcs scanner v3" src="https://github.com/user-attachments/assets/8f660bee-4e78-43da-a9d1-7f298f441c48" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-24-11-669_com tcs scanner v3" src="https://github.com/user-attachments/assets/25c6218a-ccf2-464d-877f-b2a6e1914012" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-24-28-778_com tcs scanner v3" src="https://github.com/user-attachments/assets/55ff2e98-5a8f-4aa4-81a4-9b5cc573b635" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-24-37-682_com tcs scanner v3" src="https://github.com/user-attachments/assets/897de5cb-1e93-48c5-91ec-0211ceec8655" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-25-54-592_com tcs scanner v3" src="https://github.com/user-attachments/assets/7dbf7508-81ca-4c29-a7b2-d37e150730ce" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-25-57-768_com tcs scanner v3" src="https://github.com/user-attachments/assets/39c132c1-ad43-4e4b-ba4a-88c72a72bcd2" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-26-10-139_com tcs scanner v3" src="https://github.com/user-attachments/assets/0c280914-8a6b-406d-b8b0-4dd24ca7ffe1" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-26-18-383_com tcs scanner v3" src="https://github.com/user-attachments/assets/3246507e-2971-4f54-84ee-c78c18883b4a" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-26-26-275_com tcs scanner v3" src="https://github.com/user-attachments/assets/753ea5c6-23fe-4fcd-9b62-0407f80e4496" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-26-45-614_com tcs scanner v3" src="https://github.com/user-attachments/assets/f8ef1555-569c-46aa-97ec-275c4f8c321d" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-26-56-961_com tcs scanner v3" src="https://github.com/user-attachments/assets/c66833fc-6544-43c4-9b81-8573650c618e" />
+<img width="300" height="650" alt="Screenshot_2026-12-27-17-27-01-682_com tcs scanner v3" src="https://github.com/user-attachments/assets/6447198b-f3fa-4c13-abf1-c2bfbd35cede" />
+
+
 
 Android-приложение для сборки складских заказов по штрихкоду. Версия **3.0**, `applicationId` `com.tcs.scanner.v3`.
 
 Приложение открывает CSV-задания, принимает сканы и показывает прогресс сборки. Задание можно получить из настольной программы «ТСД Генератор заданий» или сформировать прямо на устройстве из Excel-базы и заказа.
-Excel-база прилагается в файлах и называется **base_full.xlsx** в папке [data_base](https://github.com/BETEP3526/TCScanner_v3/tree/main/data_base). Файл должен быть на устройстве.
+Файл должен быть на устройстве.
 
 Заказы получаются путём сохранения файла (форма для печати) его из 1С, нажатием CTRL+S. Именование необязательно, потому что выходной CSV берёт своё название изнутри заказа со строк "Заказ:" и "Заказчик".
 Образцы заказов приложены в папке [Образцы заказов](https://github.com/BETEP3526/TCScanner_v3/tree/main/образцы_заказов).
